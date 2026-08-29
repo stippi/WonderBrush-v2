@@ -291,13 +291,7 @@ CanvasView::CanvasView(BRect frame, const char* name, BrushView* brushView, Info
 	SetDoubleBuffering(B_UPDATE_INVALIDATED);
 #endif
 	// support Haiku with subpixel precise drawing
-	system_info info;
-	if (get_system_info(&info) == B_OK) {
-printf("running on '%s'\n", info.kernel_name);
-		BString kernelName(info.kernel_name);
-		if (kernelName.IFindFirst("x86") >= 0)
-			SetFlags(Flags() | B_SUBPIXEL_PRECISE);
-	}
+	SetFlags(Flags() | B_SUBPIXEL_PRECISE);
 
 	// scrolling
 	SetScrollTarget(fScrollable);
