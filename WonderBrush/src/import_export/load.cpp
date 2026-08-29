@@ -1,5 +1,6 @@
 // load.cpp
 
+#include <errno.h>
 #include <stdio.h>
 
 #include <Alert.h>
@@ -25,7 +26,6 @@
 #include "MainWindow.h"
 #include "TranslatorExporter.h"
 #include "SVGExporter.h"
-#include "SVGParser.h"
 
 #include "load.h"
 
@@ -166,10 +166,23 @@ load_from_svg(entry_ref* ref)
 			delete[] buffer;
 		}
 		if (isSVG) {
-		    try {
-				agg::svg::DocumentBuilder builder;
-				agg::svg::Parser parser(builder);
-				parser.parse(path.Path());
+			NSVGimage* svg = nsvgParseFromFile(path.Path(), "px", 600);
+			if (svg == NULL) {
+				LanguageManager* manager = LanguageManager::Default();
+				char error[1024];
+				sprintf(error, /*manager->GetString(OPEN_SVG_ERROR,*/
+										   		  "Failed to open the "
+										   		  "file '%s' as "
+										   		  "an SVG Document.\n\n"
+										   		  "Error: %s"/*)*/,
+										   		  ref->name, strerror(errno));
+				BAlert* alert = new BAlert("load error",
+										   error, manager->GetString(OK, "Ok"),
+										   NULL, NULL, B_WIDTH_AS_USUAL,
+										   B_WARNING_ALERT);
+				alert->Go(NULL);
+			} else {
+				DocumentBuilder builder(svg);
 //				builder.arrange_orientations();
 				canvas = builder.GetCanvas(ref->name);
 				if (canvas) {
@@ -179,24 +192,10 @@ load_from_svg(entry_ref* ref)
 					// the original SVG, and when the user tries to overwrite
 					// it by exporting SVG again, we can warn him that data
 					// will be lost
-					if (parser.TagsIgnored())
-						exporter->SetOriginalEntry(ref);
+					// if (parser.TagsIgnored())
+					//	exporter->SetOriginalEntry(ref);
 					canvas->SetExporter(exporter);
 				}
-			} catch(agg::svg::exception& e) {
-				LanguageManager* manager = LanguageManager::Default();
-				char error[1024];
-				sprintf(error, /*manager->GetString(OPEN_SVG_ERROR,*/
-										   		  "Failed to open the "
-										   		  "file '%s' as "
-										   		  "an SVG Document.\n\n"
-										   		  "Error: %s"/*)*/,
-										   		  ref->name, e.msg());
-				BAlert* alert = new BAlert("load error",
-										   error, manager->GetString(OK, "Ok"),
-										   NULL, NULL, B_WIDTH_AS_USUAL,
-										   B_WARNING_ALERT);
-				alert->Go(NULL);
 			}
 		}
 	}
